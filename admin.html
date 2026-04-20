@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<style>
+body { font-family:Arial; background:#0f172a; color:white; }
+.card { background:#1e293b; margin:15px; padding:15px; border-radius:10px; }
+input,textarea,select { width:100%; padding:10px; margin:5px 0; }
+button { padding:10px; background:#38bdf8; border:none; cursor:pointer; }
+img { width:100%; }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h2>Admin Login 👑</h2>
+
+<input id="email" type="email">
+<input id="password" type="password">
+
+<button onclick="login()">Login</button>
+<p id="status"></p>
+</div>
+
+<div class="card" id="panel" style="display:none;">
+<h2>Create Post</h2>
+
+<input id="title">
+<textarea id="content"></textarea>
+
+<select id="category">
+<option>News</option>
+<option>Facts</option>
+<option>Thoughts</option>
+</select>
+
+<input type="file" id="image">
+
+<button onclick="publish()">Publish</button>
+<p id="msg"></p>
+</div>
+
+<script>
+const supabase = window.supabase.createClient(
+"https://gcedmvdulfyiazlqcobp.supabase.co",
+"YOUR_ANON_KEY"
+);
+
+const ADMIN = "zahracadir2005@gmail.com";
+let user = null;
+
+async function login(){
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.value,
+    password: password.value
+  });
+
+  if(error) return status.innerText = error.message;
+
+  user = data.user;
+
+  if(user.email === ADMIN){
+    panel.style.display = "block";
+    status.innerText = "Admin logged in";
+  } else {
+    status.innerText = "Access denied";
+  }
+}
+
+async function publish(){
+  msg.innerText = "Publishing...";
+
+  let file = image.files[0];
+  let imageUrl = null;
+
+  if(file){
+    let name = Date.now()+file.name;
+
+    await supabase.storage.from("images").upload(name,file);
+
+    imageUrl =
+    "https://gcedmvdulfyiazlqcobp.supabase.co/storage/v1/object/public/images/"+name;
+  }
+
+  await supabase.from("posts").insert([{
+    title:title.value,
+    content:content.value,
+    category:category.value,
+    image:imageUrl
+  }]);
+
+  msg.innerText = "Published!";
+}
+</script>
+
+</body>
+</html>
